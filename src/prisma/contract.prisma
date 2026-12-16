@@ -1,0 +1,232 @@
+
+// use prisma-8
+
+// ================================
+// ENUMS
+// ================================
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RestaurantMemberRole {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+enum RestaurantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  PREPARING
+  READY_FOR_COLLECTION
+  COLLECTED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  ONLINE
+  PAY_AT_COLLECTION
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+  REFUNDED
+}
+
+// ================================
+// ACCOUNTS
+// ================================
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String?  @unique
+  phone     String?  @unique
+  passwordHash String
+  role      UserRole @default(CUSTOMER)
+
+  applications RestaurantApplication[]
+  memberships  RestaurantMember[]
+  orders       Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+}
+
+// ================================
+// RESTAURANTS
+// ================================
+
+model Restaurant {
+  id          Int              @id @default(autoincrement())
+  name        String
+  slug        String           @unique
+  description String?
+  phone       String
+  address     String
+  status      RestaurantStatus @default(ACTIVE)
+
+  applicationId Int                    @unique
+  application   RestaurantApplication @relation(fields: [applicationId], references: [id])
+
+  members   RestaurantMember[]
+  categories MenuCategory[]
+  products  Product[]
+  orders    Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model RestaurantApplication {
+  id          Int               @id @default(autoincrement())
+  businessName String
+  description String?
+  contactPhone String
+  businessAddress String
+
+  status      ApplicationStatus @default(PENDING)
+  reviewNotes String?
+  reviewedAt  DateTime?
+
+  applicantId Int
+  applicant   User @relation(fields: [applicantId], references: [id])
+
+  restaurant Restaurant?
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model RestaurantMember {
+  id           Int                  @id @default(autoincrement())
+  role         RestaurantMemberRole @default(STAFF)
+
+  userId       Int
+  restaurantId Int
+
+  user       User       @relation(fields: [userId], references: [id])
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, restaurantId])
+}
+
+// ================================
+// MENU MANAGEMENT
+// ================================
+
+model MenuCategory {
+  id           Int    @id @default(autoincrement())
+  name         String
+  sortOrder    Int    @default(0)
+  isActive     Boolean @default(true)
+
+  restaurantId Int
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+
+  products Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  @@unique([restaurantId, name])
+}
+
+model Product {
+  id          Int     @id @default(autoincrement())
+  name        String
+  description String?
+  priceNgwee  Int
+  imageUrl    String?
+  isAvailable Boolean @default(true)
+
+  restaurantId Int
+  categoryId   Int
+
+  restaurant Restaurant   @relation(fields: [restaurantId], references: [id])
+  category   MenuCategory @relation(fields: [categoryId], references: [id])
+
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+}
+
+// ================================
+// ORDER MANAGEMENT
+// ================================
+
+model Order {
+  id                  Int         @id @default(autoincrement())
+  orderNumber         String      @unique
+  collectionCode      String      @unique
+  status              OrderStatus @default(PENDING)
+
+  subtotalNgwee       Int
+  collectionFeeNgwee  Int         @default(0)
+  totalNgwee          Int
+
+  customerId   Int
+  restaurantId Int
+
+  customer   User       @relation(fields: [customerId], references: [id])
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  items    OrderItem[]
+  payments Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model OrderItem {
+  id              Int @id @default(autoincrement())
+  quantity        Int
+  productName     String
+  unitPriceNgwee  Int
+  lineTotalNgwee  Int
+
+  orderId   Int
+  productId Int
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+// ================================
+// PAYMENTS
+// ================================
+
+model Payment {
+  id                Int           @id @default(autoincrement())
+  amountNgwee       Int
+  method            PaymentMethod
+  status            PaymentStatus @default(PENDING)
+  providerReference String?       @unique
+  paidAt            DateTime?
+
+  orderId Int
+  order   Order @relation(fields: [orderId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+}
