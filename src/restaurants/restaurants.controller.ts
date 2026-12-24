@@ -2,7 +2,8 @@ import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { RestaurantsService } from './restaurants.service';
 import { CreateRestaurantApplicationDto } from './dto/create-restaurant-application.dto';
 import { AuthGuard } from '../auth/auth.guard';
-import { CurrentUser, AuthenticatedUser } from '../auth/current-user.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/current-user.decorator';
 
 @Controller('restaurants')
 export class RestaurantsController {
